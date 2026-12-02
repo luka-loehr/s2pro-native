@@ -43,6 +43,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdatomic.h>
 #include <errno.h>
 #include <signal.h>
@@ -815,6 +816,12 @@ static void route_healthz(http_srv* s, conn* c) {
 }
 
 static void route_voices(http_srv* s, conn* c) {
+    if (!auth_ok(s, c)) {
+        send_simple(c->fd, 401, "Unauthorized", "application/json",
+                    "{\"error\":\"unauthorized\"}");
+        conn_reset(c);
+        return;
+    }
     char body[4096];
     size_t o = 0;
     o += (size_t)snprintf(body + o, sizeof(body) - o, "{\"voices\":[");
@@ -890,10 +897,32 @@ static void route_tts(http_srv* s, conn* c) {
 
     s2p_sampling_cfg sampling = s2p_sampling_defaults();
     const s2p_jval* v;
-    if ((v = s2p_jobj_get(root, "temperature")) != NULL && !s2p_jis_null(v))
-        sampling.temperature = (float)s2p_jnum(v);
-    if ((v = s2p_jobj_get(root, "top_p")) != NULL && !s2p_jis_null(v))
-        sampling.top_p = (float)s2p_jnum(v);
+    if ((v = s2p_jobj_get(root, "temperature")) != NULL && !s2p_jis_null(v)) {
+        double d = s2p_jnum(v);
+        float f = (float)d;
+        if (!isfinite(d) || !isfinite(f)) {
+            free(text_c);
+            s2p_json_free(j);
+            send_simple(c->fd, 400, "Bad Request", "application/json",
+                        "{\"error\":\"temperature must be finite\"}");
+            conn_reset(c);
+            return;
+        }
+        sampling.temperature = f;
+    }
+    if ((v = s2p_jobj_get(root, "top_p")) != NULL && !s2p_jis_null(v)) {
+        double d = s2p_jnum(v);
+        float f = (float)d;
+        if (!isfinite(d) || !isfinite(f)) {
+            free(text_c);
+            s2p_json_free(j);
+            send_simple(c->fd, 400, "Bad Request", "application/json",
+                        "{\"error\":\"top_p must be finite\"}");
+            conn_reset(c);
+            return;
+        }
+        sampling.top_p = f;
+    }
     if ((v = s2p_jobj_get(root, "seed")) != NULL && !s2p_jis_null(v))
         sampling.seed = (uint64_t)s2p_jint(v);
 

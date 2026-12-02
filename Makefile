@@ -85,10 +85,20 @@ $(BUILD)/selftest_tok: $(LIB_OBJS) $(BUILD)/tests/selftest_tok.o
 SELFTEST_MODEL_DIR ?= model
 
 selftest: $(BUILD)/selftest_json $(BUILD)/selftest_tok \
-          $(BUILD)/selftest_voice_cache
+          $(BUILD)/selftest_voice_cache $(BUILD)/selftest_http
 	$(BUILD)/selftest_json
 	$(BUILD)/selftest_tok $(SELFTEST_MODEL_DIR)
 	$(BUILD)/selftest_voice_cache
+	$(BUILD)/selftest_http
+
+$(BUILD)/selftest_http: tests/selftest_http.c src/http/http.c \
+                        src/core/json.c src/core/wav.c src/text/chunker.c \
+                        src/slowar/sampling.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ -lm -lpthread -o $@
+
+selftest-http: $(BUILD)/selftest_http
+	$(BUILD)/selftest_http
 
 $(BUILD)/selftest_voice_cache: tests/selftest_voice_cache.c \
                               src/voice/voice_cache.c src/core/sha256.c
@@ -126,4 +136,4 @@ clean:
 # the old layout linked in.
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)
 
-.PHONY: all nvcc-build syntax selftest selftest-voice-cache parity clean
+.PHONY: all nvcc-build syntax selftest selftest-http selftest-voice-cache parity clean

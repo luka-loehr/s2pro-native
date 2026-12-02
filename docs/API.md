@@ -9,8 +9,10 @@
 `POST /v1/tts` accepts `{"text", "format": "wav"|"pcm", "temperature",
 "top_p", "seed", "stream", "chunk_length", "chunk_sentences",
 "chunk_gap_ms", "chunk_parallel", "voice", "reference_audio_b64",
-"reference_text"}`; with `--token` set, requests require
-`Authorization: Bearer <token>`.
+"reference_text"}`. Non-finite `temperature` or `top_p` values are rejected
+with `400`. When `S2P_TOKEN` (preferred, keeps the secret off `argv`) or
+`--token` is set, both `GET /v1/voices` and `POST /v1/tts` require
+`Authorization: Bearer <token>`; `GET /healthz` stays unauthenticated.
 
 ```bash
 curl -X POST localhost:8010/v1/tts -d '{"text":"Hello.","format":"wav"}' -o hello.wav

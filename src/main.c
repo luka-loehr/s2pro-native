@@ -30,7 +30,7 @@ static void usage(const char* argv0) {
             "  --codec-dir DIR   DAC codec directory (default: model dir)\n"
             "  --port N          listen port (default 8010)\n"
             "  --bind ADDR       bind address (default 127.0.0.1)\n"
-            "  --token TOK       require 'Authorization: Bearer TOK'\n"
+            "  --token TOK       require 'Authorization: Bearer TOK' (or env S2P_TOKEN)\n"
             "  --voices-dir DIR  named-voice registry (default: ./voices)\n"
             "  --int8            per-channel weight-only INT8 GEMM (halves\n"
             "                    weight RAM + decode bandwidth)\n"
@@ -83,6 +83,10 @@ int main(int argc, char** argv) {
     if (!model_dir) {
         usage(argv[0]);
         return 2;
+    }
+    if (!token) {
+        const char* env_tok = getenv("S2P_TOKEN");
+        if (env_tok && env_tok[0]) token = env_tok;
     }
     if (!codec_dir) codec_dir = model_dir;
     if (ctx <= 0) ctx = S2P_CTX_LEN_DEFAULT;

@@ -59,14 +59,21 @@ COPY scripts/fetch_model.sh scripts/fetch_model.sh
 COPY tools/convert_codec_full.py tools/apply_qat_patch.py tools/
 COPY containers/entrypoint.sh /entrypoint.sh
 COPY LICENSE THIRD_PARTY_NOTICES.md api/openapi.yaml ./
-RUN chmod +x /entrypoint.sh scripts/fetch_model.sh
+RUN chmod +x /entrypoint.sh scripts/fetch_model.sh \
+    && groupadd --system --gid 10001 s2pro \
+    && useradd --system --uid 10001 --gid 10001 \
+        --home-dir /data --no-create-home --shell /usr/sbin/nologin s2pro \
+    && mkdir -p /data /data/qcache /data/.cache \
+    && chown -R s2pro:s2pro /data
 
 # Serving defaults: all-INT4 weight stream, prequant sidecar into /data,
 # encoder kept so per-request voice cloning works without a registry. Keep
 # DAC weights in FP32: FP16 saves memory, but failed the release ear audit.
 ENV S2P_INT8=1 S2P_INT4=1 S2P_INT4_ALL=1 \
     S2P_QCACHE_DIR=/data/qcache S2P_KEEP_ENCODER=1 \
-    S2P_DAC_F32=1 S2P_PORT=8010 S2P_BIND=0.0.0.0
+    S2P_DAC_F32=1 S2P_PORT=8010 S2P_BIND=0.0.0.0 \
+    HOME=/data HF_HOME=/data/.cache/huggingface
 VOLUME /data
 EXPOSE 8010
+USER s2pro
 ENTRYPOINT ["/entrypoint.sh"]

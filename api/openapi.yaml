@@ -20,8 +20,8 @@ info:
     normalized to exactly `chunk_gap_ms` of silence. Take-level edges are
     never trimmed.
 
-    **Authentication.** When the server is started with `--token <secret>`,
-    every route except `GET /healthz` requires
+    **Authentication.** When `S2P_TOKEN` (preferred) or `--token <secret>` is
+    set, every route except `GET /healthz` requires
     `Authorization: Bearer <secret>`; requests without it receive 401.
 
     **Backpressure.** A client that stops reading its stream is disconnected
@@ -179,10 +179,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      description: Only enforced when the server runs with `--token`.
+      description: Only enforced when `S2P_TOKEN` or `--token` is set.
   responses:
     Unauthorized:
-      description: Missing or wrong bearer token (server started with `--token`).
+      description: Missing or wrong bearer token (server configured with `S2P_TOKEN` or `--token`).
       content:
         application/json:
           schema:

@@ -97,11 +97,16 @@ void s2ps_sampler_init(s2ps_sampler* sp, const s2p_sampling_cfg* cfg,
     s2p_sampling_cfg def = s2p_sampling_defaults();
     if (cfg == NULL) cfg = &def;
     memset(sp, 0, sizeof(*sp));
-    sp->temperature = cfg->temperature < 0.f ? 0.f : cfg->temperature;
-    sp->top_p = cfg->top_p;
-    if (sp->top_p <= 0.f || sp->top_p > 1.f) sp->top_p = 1.f;
+    sp->temperature = !isfinite(cfg->temperature) ? def.temperature
+                      : cfg->temperature < 0.f    ? 0.f
+                                                  : cfg->temperature;
+    sp->top_p = (!isfinite(cfg->top_p) || cfg->top_p <= 0.f || cfg->top_p > 1.f)
+                    ? 1.f
+                    : cfg->top_p;
     sp->rep_penalty =
-        cfg->repetition_penalty > 0.f ? cfg->repetition_penalty : 1.f;
+        (isfinite(cfg->repetition_penalty) && cfg->repetition_penalty > 0.f)
+            ? cfg->repetition_penalty
+            : 1.f;
     sp->window = cfg->repetition_window > 0 ? cfg->repetition_window
                                             : S2PS_DEF_WINDOW;
     if (sp->window > S2PS_MAX_WINDOW) sp->window = S2PS_MAX_WINDOW;

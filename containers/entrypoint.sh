@@ -46,9 +46,7 @@ ARGS=(--model-dir "$MODEL" --codec-dir "$CODEC"
 if [ -d "$DATA/voices" ]; then
     ARGS+=(--voices-dir "$DATA/voices")
 fi
-if [ -n "${S2P_TOKEN:-}" ]; then
-    ARGS+=(--token "$S2P_TOKEN")
-fi
+# S2P_TOKEN is read from the environment by s2pro-server (kept off argv/logs).
 
 echo "[entrypoint] starting s2pro-server ${ARGS[*]}"
 exec /app/s2pro-server "${ARGS[@]}"
